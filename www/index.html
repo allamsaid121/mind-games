@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind Sprint</title>
+<meta name="claude:search" content="A trilingual math and brain games app in Arabic, French and English. Play a timed daily challenge, mental math sprints, a target number puzzle, logic sequences and word problems with hints, then review mistakes. Soft off-white mobile layout with color-coded cards.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f8f4;--card:#fff;--ink:#1f2a44;--mute:#667089;--line:#e2e5dc;--d:#ffd166;--m:#cfe3ff;--l:#e5d8ff;--w:#c9efd9;--ok:#17845a;--no:#c23b4e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151a27;--card:#20283a;--ink:#eef0f6;--mute:#a7aec2;--line:#343d54;--d:#6b5213;--m:#213f6b;--l:#43336b;--w:#1d5139;--ok:#5fd3a2;--no:#ff8c9b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151a27;--card:#20283a;--ink:#eef0f6;--mute:#a7aec2;--line:#343d54;--d:#6b5213;--m:#213f6b;--l:#43336b;--w:#1d5139;--ok:#5fd3a2;--no:#ff8c9b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Baloo Bhaijaan 2",system-ui,sans-serif}
+main,header{max-width:560px;margin:auto;padding:12px 16px}main{padding-bottom:96px}
+header,.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:1.4rem;margin:0}h2{margin:4px 0 8px;font-size:1.3rem}p{margin:6px 0}
+button{font:600 1rem "Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:3px solid #3b7ddd;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+.d{background:var(--d)}.m{background:var(--m)}.l{background:var(--l)}.w{background:var(--w)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.tile{text-align:start;min-height:112px;border:0;border-radius:20px}.tile small{display:block;font-weight:400}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font-size:1.6rem}
+.big{font-size:2.2rem;font-weight:800;text-align:center}
+.num{font-size:1.8rem;min-height:72px;background:var(--m)}.num.on{background:var(--ink)}
+.good{border-color:var(--ok);color:var(--ok)}.bad{border-color:var(--no);color:var(--no)}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:110px;border:0;padding:6px 2px;font-size:.82rem}
+bdi{unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><div id="lang" dir="ltr"></div></header>
+<main id="app"></main><nav id="nav"></nav>
+<script>
+const LANGS=['ar','fr','en'];
+const T={ // [ar, fr, en]
+title:['سباق العقل','Sprint Cérébral','Mind Sprint'],home:['الرئيسية','Accueil','Home'],mental:['حساب ذهني','Calcul mental','Mental math'],logic:['منطق','Logique','Logic'],words:['مسائل','Problèmes','Problems'],review:['مراجعة','Révision','Review'],
+score:['النقاط','Score','Score'],streak:['إجابات متتالية','Série','Streak'],days:['أيام متتالية','Jours de suite','Day streak'],
+daily:['تحدي اليوم','Défi du jour','Daily challenge'],dinfo:['5 أسئلة في 90 ثانية','5 questions en 90 secondes','5 questions in 90 seconds'],next:['التحدي القادم بعد','Prochain défi dans','New challenge in'],start:['ابدأ','Commencer','Start'],done:['أنجزت تحدي اليوم','Défi du jour terminé','Today’s challenge done'],
+mdesc:['جولات سريعة والعدد الهدف','Manches rapides et nombre cible','Timed rounds and target puzzle'],ldesc:['متتاليات واستنتاج','Suites et déductions','Sequences and deduction'],wdesc:['مع تلميحات وشرح','Avec indices et explications','With hints and explanations'],
+sprint:['جولة 60 ثانية','Manche de 60 s','60-second round'],target:['العدد الهدف','Nombre cible','Target number'],goal:['كوّن العدد','Obtenez','Make'],how:['اختر عدداً ثم عملية ثم عدداً آخر. استعمل كل البطاقات.','Touchez un nombre, une opération, puis un nombre. Utilisez toutes les cartes.','Tap a number, an operator, then another number. Use every card.'],
+reset:['إعادة','Recommencer','Reset'],skip:['لغز جديد','Autre énigme','New puzzle'],solved:['أحسنت! +20','Bravo ! +20','Solved! +20'],miss:['ليس الهدف. أعد المحاولة.','Ce n’est pas la cible. Recommencez.','Not the target. Reset and try again.'],whole:['النتيجة يجب أن تكون عدداً صحيحاً موجباً','Le résultat doit être un entier positif','The result must be a positive whole number'],
+ok:['إجابة صحيحة','Correct','Correct'],no:['إجابة خاطئة','Incorrect','Not quite'],cont:['التالي','Suivant','Next'],hint:['تلميح','Indice','Hint'],over:['انتهت الجولة','Manche terminée','Round over'],right:['إجابات صحيحة','Bonnes réponses','Correct answers'],again:['العب مجدداً','Rejouer','Play again'],
+empty:['لا أخطاء بعد. العب جولة لتظهر هنا.','Aucune erreur. Jouez une manche pour les voir ici.','No mistakes yet. Play a round and they’ll show here.'],you:['إجابتك','Votre réponse','Your answer'],ans:['الصحيح','Bonne réponse','Correct answer'],clear:['مسح القائمة','Effacer la liste','Clear list'],none:['انتهى الوقت','Temps écoulé','Time ran out']};
+let S={lang:'en',score:0,run:0,days:0,last:'',dres:0,err:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ms')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('ms',JSON.stringify(S))}catch(e){}};
+const L=()=>LANGS.indexOf(S.lang),t=k=>T[k][L()],tx=v=>Array.isArray(v)?v[L()]:`<bdi dir="ltr">${v}</bdi>`;
+let R=Math.random;
+const rnd=(a,b)=>a+Math.floor(R()*(b-a+1)),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toDateString()};
+function num(q,v,e,h){const s=new Set([v]);while(s.size<4){const x=v+rnd(-9,9);if(x>=0)s.add(x)}const o=shuf([...s]);return{q,o,a:o.indexOf(v),e,h}}
+const same=s=>[s,s,s];
+function mathQ(){const k=rnd(0,3);let a=rnd(12,69),b=rnd(11,49),s='+',v=a+b;
+if(k==1){a+=b;s='−';v=a-b}if(k==2){a=rnd(3,12);b=rnd(3,12);s='×';v=a*b}if(k==3){b=rnd(3,12);v=rnd(3,12);a=b*v;s='÷'}
+return num(same(`<bdi dir="ltr">${a} ${s} ${b} = ?</bdi>`),v,same(`<bdi dir="ltr">${a} ${s} ${b} = ${v}</bdi>`))}
+function seqQ(){const k=rnd(0,3),a=rnd(2,9),d=rnd(2,6);let s=[a],r;
+for(let i=1;i<6;i++){const p=s[i-1];s.push(k==0?p+d:k==1?p*2:k==2?p+i*d:i>1?p+s[i-2]:a+d)}
+r=[[`نضيف ${d} في كل مرة`,`On ajoute ${d} à chaque fois`,`Add ${d} each time`],['كل حد ضعف السابق','Chaque terme est le double du précédent','Each term doubles'],[`الفروق تزداد بمقدار ${d}`,`L’écart augmente de ${d}`,`The gap grows by ${d}`],['كل حد مجموع الحدين السابقين','Chaque terme est la somme des deux précédents','Each term is the sum of the two before']][k];
+const v=s.pop(),m=`<br><bdi dir="ltr">${s.join(', ')}, ?</bdi>`;
+return num(['أكمل المتتالية:'+m,'Complétez la suite :'+m,'Complete the sequence:'+m],v,r)}
+const D=(q,o,a,e)=>({q,o,a,e});
+const names=[['سارة','Sara','Sara'],['علي','Ali','Ali'],['لينا','Lina','Lina']];
+const deduce=[
+D(['سارة أطول من علي، وعلي أطول من لينا. من الأقصر؟','Sara est plus grande qu’Ali, et Ali plus grand que Lina. Qui est le plus petit ?','Sara is taller than Ali, and Ali is taller than Lina. Who is shortest?'],names,2,['الترتيب: سارة ثم علي ثم لينا','Ordre : Sara, Ali, puis Lina','The order is Sara, Ali, then Lina']),
+D(['ثلاثة صناديق: أحمر وأزرق وأخضر. الكرة في واحد منها. ليست في الأحمر ولا في الأخضر. أين هي؟','Trois boîtes : rouge, bleue, verte. La balle n’est ni dans la rouge ni dans la verte. Où est-elle ?','Three boxes: red, blue, green. The ball is not in the red or the green one. Where is it?'],[['الأحمر','Rouge','Red'],['الأزرق','Bleue','Blue'],['الأخضر','Verte','Green']],1,['لم يبق إلا الأزرق','Il ne reste que la bleue','Only the blue box is left']),
+D(['إذا كان غداً هو الجمعة، فما اليوم الذي كان أمس؟','Si demain est vendredi, quel jour était hier ?','If tomorrow is Friday, what day was yesterday?'],[['الأربعاء','Mercredi','Wednesday'],['الخميس','Jeudi','Thursday'],['السبت','Samedi','Saturday']],0,['اليوم الخميس، إذن أمس الأربعاء','Aujourd’hui est jeudi, donc hier était mercredi','Today is Thursday, so yesterday was Wednesday']),
+D(['في سباق، تجاوزتَ صاحب المرتبة الثانية. ما مرتبتك الآن؟','Dans une course, vous doublez le deuxième. Quelle est votre place ?','In a race, you pass the runner in second place. What place are you in?'],[1,2,3],1,['أخذت مكانه: المرتبة الثانية','Vous prenez sa place : la deuxième','You take their spot: second'])];
+function wordQ(k=rnd(0,3)){const a=rnd(3,8),b=rnd(4,9);
+if(k==0){const c=a*b+rnd(5,20);return num([`معك ${c} درهماً واشتريت ${a} دفاتر ثمن الواحد ${b} دراهم. كم بقي؟`,`Vous avez ${c} dirhams et achetez ${a} cahiers à ${b} dirhams. Combien reste-t-il ?`,`You have ${c} dirhams and buy ${a} notebooks at ${b} dirhams each. How much is left?`],c-a*b,same(`<bdi dir="ltr">${c} − (${a} × ${b}) = ${c-a*b}</bdi>`),[['احسب ثمن كل الدفاتر','Calculez le prix de tous les cahiers','Find the cost of all the notebooks'],['اطرح الثمن من مبلغك','Soustrayez ce prix de votre argent','Subtract that cost from your money']])}
+if(k==1){const v=a*10;return num([`تسير سيارة بسرعة ${v} كم/س لمدة ${b} ساعات. ما المسافة بالكيلومتر؟`,`Une voiture roule à ${v} km/h pendant ${b} heures. Quelle distance en km ?`,`A car drives at ${v} km/h for ${b} hours. How many km does it cover?`],v*b,same(`<bdi dir="ltr">${v} × ${b} = ${v*b}</bdi>`),[['السرعة هي المسافة في ساعة واحدة','La vitesse est la distance en une heure','Speed is the distance covered in one hour'],['اضرب السرعة في الزمن','Multipliez la vitesse par la durée','Multiply speed by time']])}
+if(k==2){const p=a*40;return num([`ثمن قميص ${p} درهماً وعليه تخفيض 25%. ما الثمن الجديد؟`,`Une chemise à ${p} dirhams est soldée à −25 %. Quel est le nouveau prix ?`,`A ${p}-dirham shirt is 25% off. What is the new price?`],p*3/4,same(`<bdi dir="ltr">${p} − ${p/4} = ${p*3/4}</bdi>`),[['25% تعني الربع','25 % signifie un quart','25% means one quarter'],['احسب الربع ثم اطرحه','Calculez le quart puis soustrayez-le','Find a quarter, then subtract it']])}
+return num([`عمر أمين ${a} سنوات، وعمر أبيه 4 أضعاف عمره. كم سيكون مجموع عمريهما بعد ${b} سنوات؟`,`Amine a ${a} ans et son père a le quadruple. Quelle sera la somme de leurs âges dans ${b} ans ?`,`Amine is ${a} and his father is 4 times his age. What will their ages add up to in ${b} years?`],5*a+2*b,same(`<bdi dir="ltr">${a*5} + (2 × ${b}) = ${5*a+2*b}</bdi>`),[['احسب عمر الأب الآن','Trouvez l’âge actuel du père','Find the father’s age now'],['اجمع العمرين الحاليين','Additionnez les âges actuels','Add the current ages'],['كل واحد منهما سيكبر','Les deux personnes vieillissent','Both people get older']])}
+let view='home',G=null,P=null,mtab='sprint';
+const app=document.getElementById('app');
+const btn=(label,act,cls='',off)=>`<button class="${cls}" data-act="${act}" ${off?'disabled':''}>${label}</button>`;
+function go(v){view=v;G=null;if(v=='mental'&&!P)puzzle();if(v=='logic')quiz('logic');if(v=='words')quiz('words');render()}
+function quiz(c){G={c,n:0,good:0,hints:0,picked:null,end:0};
+if(c=='sprint')G.end=Date.now()+60000;
+if(c=='daily'){let s=[...day()].reduce((h,x)=>h*31+x.charCodeAt(0)|0,7);R=()=>{s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296};
+G.list=[mathQ(),seqQ(),wordQ(),mathQ(),deduce[rnd(0,3)]];R=Math.random;G.end=Date.now()+90000;S.last=day(0)!=S.last?S.last:'';}
+G.cur=pick()}
+function pick(){const c=G.c;return c=='daily'?G.list[G.n]:c=='sprint'?mathQ():c=='words'?wordQ(G.n%4):G.n%2?deduce[(G.n>>1)%4]:seqQ()}
+function finish(){G.over=true;if(G.c=='daily'){if(S.last!=day()){S.days=S.last==day(-1)?S.days+1:1;S.last=day();S.dres=G.good}save()}}
+function mark(ok,pts){if(ok){S.score+=pts;S.run++}else S.run=0;save()}
+function answer(i){const q=G.cur;if(G.picked!==null)return;G.picked=i;const ok=i==q.a;if(ok)G.good++;else S.err=[{q:q.q,y:q.o[i],r:q.o[q.a],e:q.e},...S.err].slice(0,30);mark(ok,Math.max(2,10-3*G.hints));
+if(G.c=='sprint'){const g=G;setTimeout(()=>{if(G===g&&!g.over){advance();render()}},700)}}
+function advance(){G.n++;G.picked=null;G.hints=0;if(G.c=='daily'&&G.n>=5)finish();else G.cur=pick()}
+function puzzle(){let n,v,tries=0;do{n=[rnd(1,9),rnd(1,9),rnd(2,9),rnd(2,12)];v=n[0];for(let i=1;i<4;i++){const k=rnd(0,2);v=k==0?v+n[i]:k==1?v*n[i]:Math.abs(v-n[i])}}while((v<10||v>100)&&++tries<200);P={start:shuf([...n]),cards:null,v,sel:null,op:null,msg:'',won:false};P.cards=[...P.start]}
+function tapCard(i){if(P.won)return;P.msg='';if(P.sel===null||!P.op||P.sel==i){P.sel=P.sel==i?null:i;return}
+const a=P.cards[P.sel],b=P.cards[i],v={'+':a+b,'−':a-b,'×':a*b,'÷':a/b}[P.op];
+if(!Number.isInteger(v)||v<0){P.msg='whole';return}
+P.cards[i]=v;P.cards.splice(P.sel,1);P.sel=P.op=null;
+if(P.cards.length==1){P.won=P.cards[0]==P.v;P.msg=P.won?'solved':'miss';if(P.won)mark(true,20)}}
+const left=()=>Math.max(0,Math.ceil((G.end-Date.now())/1000));
+const clock=()=>{const n=new Date(),s=Math.floor((new Date(n).setHours(24,0,0,0)-n)/1000);return[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
+function quizHTML(){if(G.over)return`<div class="card" style="text-align:center"><h2>${t('over')}</h2><p>${t('right')}</p><div class="big"><bdi dir="ltr">${G.good}${G.c=='daily'?' / 5':''}</bdi></div>${btn(t(G.c=='daily'?'home':'again'),G.c=='daily'?'go:home':'quiz:'+G.c,'on')} ${btn(t('review'),'go:review')}</div>`;
+const q=G.cur,done=G.picked!==null,h=q.h||[];
+return`<div class="card ${{daily:'d',sprint:'m',logic:'l',words:'w'}[G.c]}"><div class="row"><span>${t({daily:'daily',sprint:'sprint',logic:'logic',words:'words'}[G.c])} <bdi>#${G.n+1}</bdi></span>${G.end?`<b>⏱ <span id="tm">${left()}</span></b>`:''}</div><p style="font-size:1.35rem;font-weight:600;text-align:center">${tx(q.q)}</p></div>
+<div class="grid">${q.o.map((o,i)=>btn(tx(o),'ans:'+i,done?i==q.a?'good':i==G.picked?'bad':'':'')).join('')}</div>
+${h.slice(0,G.hints).map((x,i)=>`<div class="card"><b>${t('hint')} ${i+1}:</b> ${tx(x)}</div>`).join('')}
+${!done&&G.hints<h.length?btn('💡 '+t('hint'),'hint'):''}
+${done&&G.c!='sprint'?`<div class="card" role="status"><b class="${G.picked==q.a?'good':'bad'}">${t(G.picked==q.a?'ok':'no')}</b><p>${tx(q.e)}</p>${btn(t('cont'),'next','on')}</div>`:''}`}
+function render(){const h=document.documentElement;h.lang=S.lang;h.dir=S.lang=='ar'?'rtl':'ltr';
+document.getElementById('title').textContent=t('title');
+document.getElementById('lang').innerHTML=LANGS.map(l=>btn(l.toUpperCase(),'lang:'+l,l==S.lang?'on':'')).join(' ');
+document.getElementById('nav').innerHTML=[['home','🏠'],['mental','🔢'],['logic','🧩'],['words','📖'],['review','🔁']].map(([v,i])=>btn(i+'<br>'+t(v),'go:'+v,v==view?'on':'')).join('');
+const stats=`<div class="card stats">${[['score',S.score],['streak',S.run],['days',S.last==day()||S.last==day(-1)?S.days:0]].map(([k,v])=>`<div><b>${v}</b>${t(k)}</div>`).join('')}</div>`;
+let x=stats;
+if(view=='home'){const done=S.last==day();x+=`<div class="card d"><h2>⭐ ${t('daily')}</h2><p>${done?`${t('done')}: <bdi>${S.dres}/5</bdi>`:t('dinfo')}</p><p>${t('next')}</p><div class="big" id="cd" dir="ltr">${clock()}</div>${done?'':btn(t('start'),'daily','on')}</div><div class="grid">${[['mental','m','mdesc'],['logic','l','ldesc'],['words','w','wdesc'],['review','','empty']].map(([v,c,d])=>btn(`<b>${t(v)}</b><small>${v=='review'?S.err.length:t(d)}</small>`,'go:'+v,'tile '+c)).join('')}</div>`}
+else if(view=='daily')x+=quizHTML();
+else if(view=='mental'){x+=`<div class="row" style="margin-bottom:12px">${['sprint','target'].map(k=>btn(t(k),'tab:'+k,mtab==k?'on':'')).join('')}</div>`;
+if(mtab=='sprint')x+=G?quizHTML():`<div class="card m"><h2>${t('sprint')}</h2>${btn(t('start'),'quiz:sprint','on')}</div>`;
+else x+=`<div class="card"><p style="text-align:center">${t('goal')}</p><div class="big">${P.v}</div><p>${t('how')}</p></div><div class="grid" dir="ltr">${P.cards.map((n,i)=>btn(n,'card:'+i,'num '+(P.sel===i?'on':''))).join('')}</div><div class="row" dir="ltr">${['+','−','×','÷'].map(o=>btn(o,'op:'+o,P.op==o?'on':'')).join('')}</div><p role="status"><b>${P.msg?t(P.msg):''}</b></p><div class="row">${btn(t('reset'),'reset')}${btn(t('skip'),'new')}</div>`}
+else if(view=='review')x+=S.err.length?S.err.map(e=>`<div class="card"><b>${tx(e.q)}</b><p class="bad">${t('you')}: ${tx(e.y)}</p><p class="good">${t('ans')}: ${tx(e.r)}</p><p>${tx(e.e)}</p></div>`).join('')+btn(t('clear'),'clear'):`<div class="card">${t('empty')}</div>`;
+else x+=quizHTML();
+app.innerHTML=x}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const[a,v]=b.dataset.act.split(':');
+if(a=='lang'){S.lang=v;save()}
+if(a=='go'){go(v);scrollTo(0,0);return}
+if(a=='daily'){view='daily';quiz('daily')}
+if(a=='quiz')quiz(v);
+if(a=='tab'){mtab=v;G=null}
+if(a=='ans')answer(+v);
+if(a=='hint')G.hints++;
+if(a=='next')advance();
+if(a=='card')tapCard(+v);
+if(a=='op'){P.op=v;P.msg=''}
+if(a=='reset'){P.cards=[...P.start];P.sel=P.op=null;P.msg='';if(P.won)puzzle()}
+if(a=='new')puzzle();
+if(a=='clear'){S.err=[];save()}
+render()});
+setInterval(()=>{const c=document.getElementById('cd');if(c)c.textContent=clock();
+if(G&&G.end&&!G.over){const m=document.getElementById('tm');if(m)m.textContent=left();
+if(!left()){if(G.picked===null&&G.c=='daily')S.err=[{q:G.cur.q,y:T.none,r:G.cur.o[G.cur.a],e:G.cur.e},...S.err].slice(0,30);finish();render()}}},500);
+render();
+</script>
+</body>
+</html>
